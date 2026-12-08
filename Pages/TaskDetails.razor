@@ -1,0 +1,42 @@
+@page "/task/{id:guid}"
+@inject TaskService TaskService
+
+<PageTitle>Детали задачи</PageTitle>
+
+<div class="page-heading">
+    <div>
+        <div class="eyebrow">Карточка задачи</div>
+        <h1>Подробности</h1>
+    </div>
+</div>
+
+@if (_task == null)
+{
+    <div class="empty-state">Задача не найдена.</div>
+}
+else
+{
+    <div class="detail-card">
+        <h2 class="detail-title">@_task.Title</h2>
+        <div class="detail-meta">
+            <span>Создана @_task.CreatedAt.ToString("dd.MM.yyyy · HH:mm")</span>
+            <span class="task-status @(_task.IsCompleted ? "is-done" : "")">@(_task.IsCompleted ? "Готово" : "В работе")</span>
+        </div>
+        <div class="detail-id">ID · @_task.Id</div>
+    </div>
+}
+
+<a class="back-link" href="/">← К списку задач</a>
+
+@code {
+    [Parameter]
+    public Guid Id { get; set; }
+
+    private TaskItem _task;
+
+    protected override void OnParametersSet()
+    {
+        _task = TaskService.Find(Id);
+    }
+
+}

@@ -1,0 +1,16 @@
+﻿@inherits LayoutComponentBase
+
+<div class="sidebar">
+    <NavMenu />
+</div>
+
+<div class="main">
+    <div class="top-row px-4">
+        <div class="crumb">ПРОСТРАНСТВО <span aria-hidden="true">/</span> <strong>Общий список</strong></div>
+        <div class="live-label"><span class="sync-dot"></span>Обновляется онлайн</div>
+    </div>
+
+    <div class="content px-4">
+        @Body
+    </div>
+</div>

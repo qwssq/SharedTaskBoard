@@ -1,0 +1,48 @@
+@inject TaskService TaskService
+
+<div class="task-composer">
+    <label class="composer-label" for="new-task">Новая задача</label>
+    <div class="composer-row">
+        <input id="new-task" class="form-control"
+               placeholder="Например, подготовить макет"
+               @bind="_title"
+               @bind:event="oninput"
+               @onkeydown="OnKeyDown" />
+        <button class="btn btn-primary" @onclick="AddTask">＋ Добавить</button>
+    </div>
+    @if (!string.IsNullOrEmpty(_error))
+    {
+        <div class="form-error">@_error</div>
+    }
+</div>
+
+@code {
+    private string _title = string.Empty;
+    private string _error;
+
+    private void AddTask()
+    {
+        if (string.IsNullOrWhiteSpace(_title))
+        {
+            _error = "Название задачи не может быть пустым.";
+            return;
+        }
+
+        if (!TaskService.Add(_title))
+        {
+            _error = "Не удалось добавить задачу.";
+            return;
+        }
+
+        _title = string.Empty;
+        _error = null;
+    }
+
+    private void OnKeyDown(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter")
+        {
+            AddTask();
+        }
+    }
+}

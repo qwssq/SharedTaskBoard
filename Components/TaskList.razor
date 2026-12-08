@@ -1,0 +1,97 @@
+@inject TaskService TaskService
+@implements IDisposable
+
+<section class="task-board">
+    <div class="board-head">
+        <h2 class="board-title">
+            Список <span class="count-pill">@_tasks.Count</span>
+            <span class="done-count">@_completedCount готово</span>
+        </h2>
+        <div class="filter-tabs">
+            <button class="@FilterCss(TaskFilter.All)" @onclick="() => SetFilter(TaskFilter.All)">Все</button>
+            <button class="@FilterCss(TaskFilter.Active)" @onclick="() => SetFilter(TaskFilter.Active)">Активные</button>
+            <button class="@FilterCss(TaskFilter.Completed)" @onclick="() => SetFilter(TaskFilter.Completed)">Готовые</button>
+        </div>
+    </div>
+
+    @if (!VisibleTasks.Any())
+    {
+        <div class="empty-state">
+            <div class="empty-icon">✓</div>
+            @EmptyText
+        </div>
+    }
+    else
+    {
+        <div class="task-list">
+            @foreach (TaskItem task in VisibleTasks)
+            {
+                <div class="task-row" @key="task.Id">
+                    <input class="task-check" type="checkbox" aria-label="Отметить задачу выполненной"
+                           @bind="task.IsCompleted"
+                           @bind:after="() => TaskService.Toggle(task.Id)" />
+                    <a class="task-name @(task.IsCompleted ? "completed" : "")" href="/task/@task.Id">@task.Title</a>
+                    <span class="task-date">@task.CreatedAt.ToString("dd.MM.yyyy · HH:mm")</span>
+                    <span class="task-status @(task.IsCompleted ? "is-done" : "")">@(task.IsCompleted ? "Готово" : "В работе")</span>
+                    <button class="delete-btn" aria-label="Удалить задачу" @onclick="() => TaskService.Delete(task.Id)">Удалить</button>
+                </div>
+            }
+        </div>
+    }
+</section>
+
+@code {
+    private enum TaskFilter { All, Active, Completed }
+
+    private List<TaskItem> _tasks = new List<TaskItem>();
+    private TaskFilter _filter = TaskFilter.All;
+
+    private int _completedCount => _tasks.Count(t => t.IsCompleted);
+
+    private IEnumerable<TaskItem> VisibleTasks => _filter switch
+    {
+        TaskFilter.Active => _tasks.Where(t => !t.IsCompleted),
+        TaskFilter.Completed => _tasks.Where(t => t.IsCompleted),
+        _ => _tasks
+    };
+
+    private string EmptyText => _filter switch
+    {
+        TaskFilter.Active => "Активных задач нет.",
+        TaskFilter.Completed => "Выполненных задач пока нет.",
+        _ => "Список пуст. Добавьте первую задачу."
+    };
+
+    private string FilterCss(TaskFilter filter)
+        => _filter == filter ? "active" : string.Empty;
+
+    protected override void OnInitialized()
+    {
+        LoadTasks();
+        TaskService.OnChange += HandleChange;
+    }
+
+    private void HandleChange()
+    {
+        _ = InvokeAsync(() =>
+        {
+            LoadTasks();
+            StateHasChanged();
+        });
+    }
+
+    private void LoadTasks()
+    {
+        _tasks = TaskService.GetAll();
+    }
+
+    private void SetFilter(TaskFilter filter)
+    {
+        _filter = filter;
+    }
+
+    public void Dispose()
+    {
+        TaskService.OnChange -= HandleChange;
+    }
+}
